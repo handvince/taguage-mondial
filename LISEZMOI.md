@@ -19,6 +19,7 @@ Appli web installable (iPhone, Android, Mac, PC) pour répartir le taguage vidé
 | `firestore.rules` | Règles de sécurité de la base |
 | `functions/` | La fonction qui envoie les notifications |
 | `firebase.json` | Réglages de déploiement Firebase |
+| `tuto.html` | Mode d'emploi illustré, consultable sans mot de passe : https://handvince.github.io/taguage-mondial/tuto.html |
 | `FICHE-COLLABORATEURS.md` | La fiche à envoyer aux collègues |
 
 ---
@@ -117,9 +118,9 @@ firebase deploy --only firestore:rules,functions
 ## Étape 8 — Inviter les collègues
 
 Envoie-leur trois choses :
-- le lien ;
+- le lien de l'appli : https://handvince.github.io/taguage-mondial/ ;
 - le **mot de passe commun** ;
-- `FICHE-COLLABORATEURS.md` (ou son contenu dans un message).
+- le mode d'emploi illustré : https://handvince.github.io/taguage-mondial/tuto.html. Il s'ouvre aussi tout seul au premier lancement de l'appli, et reste accessible avec le bouton **?**.
 
 ---
 
@@ -130,7 +131,7 @@ Tout se fait depuis la roue dentée → **Compétition**, avec ton mot de passe 
 1. **Télécharger le modèle vide** pour une nouvelle compétition. Pour repartir de l'actuelle, choisis plutôt **Exporter la compétition actuelle** : le fichier contient déjà les matchs, attributions, statuts et consignes.
 2. Remplis le fichier Excel :
    - **Compétition** : nom, sous-titre, lien du site officiel. Pour le logo, copie l'image et colle-la (Ctrl+V) dans cette feuille.
-   - **Matchs** : une ligne par match. Seules la date et l'équipe 1 sont obligatoires ; phase, groupe, lieu, « horaire à confirmer », consignes, « attribué à » et statut sont facultatifs.
+   - **Matchs** : une ligne par match. Seules la date et l'équipe 1 sont obligatoires ; phase, groupe, lieu, « horaire à confirmer », consignes, « attribué à », statut et délai (Live, 12 h, 24 h, 48 h, 72 h ou 96 h) sont facultatifs.
    - **Équipes** : code → nom complet. Les codes courants sont déjà remplis.
 3. **Importer le fichier rempli** : un aperçu affiche le nombre de matchs, la période, le logo et les lignes ignorées. Tu peux corriger le nom avant de valider.
 4. **Créer cette compétition et l'afficher** : tout le monde bascule dessus. L'ancienne est archivée : elle reste dans *Toutes les compétitions*, où tu peux la réafficher ou la supprimer.
@@ -159,7 +160,7 @@ L'import accepte aussi ton ancien fichier **positionnement_matchs.xlsx** (lignes
 |---|---|
 | Nouvelle attribution | La personne concernée |
 | Retrait d'un match | La personne concernée |
-| Horaire modifié ou confirmé, affiche connue, consigne ajoutée, match supprimé | Les personnes attribuées au match |
+| Horaire modifié ou confirmé, affiche connue, consigne ajoutée, délai de rendu fixé ou modifié, match supprimé | Les personnes attribuées au match |
 | Changement de statut | Les personnes cochées « Statuts » |
 
   On ne reçoit jamais de notification pour ses propres modifications.

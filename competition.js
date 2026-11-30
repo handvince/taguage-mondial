@@ -24,6 +24,8 @@ export async function loadLibs() {
 
 export const PHASES = { prep: "Préparation", prelim: "Tour préliminaire", main: "Tour principal", pres: "Coupe du Président", ko: "Phase finale" };
 export const STATUTS = { todo: "À faire", run: "En cours", ok: "Tagué", done: "Livré", skip: "Pas à taguer" };
+export const DELAIS = { live: "Live", 12: "12 h", 24: "24 h", 48: "48 h", 72: "72 h", 96: "96 h" };
+function delaiOf(v) { const n = norm(v); if (!n) return ""; if (n.startsWith("live") || n === "direct") return "live"; const h = n.match(/^(\d+)/); return h && DELAIS[h[1]] ? h[1] : ""; }
 
 // Codes équipes courants (IHF / EHF) proposés dans la feuille « Équipes »
 export const CODES = {
@@ -145,7 +147,7 @@ export async function parseFile(file, roster) {
     const col = (...keys) => H.findIndex((h) => keys.some((k) => h.startsWith(k)));
     const C = { d: col("date"), t: col("heure", "horaire", "time"), a: col("equipe1", "equipea", "domicile"), b: col("equipe2", "equipeb", "exterieur"),
       ph: col("phase"), g: col("groupe", "tour"), v: col("lieu", "ville", "salle"), prov: col("horaireaconfirmer", "aconfirmer", "provisoire"),
-      note: col("consigne", "note"), who: col("attribue", "tagueur", "collaborateur"), st: col("statut") };
+      note: col("consigne", "note"), who: col("attribue", "tagueur", "collaborateur"), st: col("statut"), dl: col("delai", "rendu") };
     if (C.prov === C.t) C.prov = -1;
     for (const r of table.slice(hdr + 1)) { const d = toDate(r[C.d]); if (d) years.push(+d.slice(0, 4)); }
     const yh = years[0] || new Date().getFullYear();
@@ -158,7 +160,8 @@ export async function parseFile(file, roster) {
       const ph = phaseOf(get("ph"));
       if (get("ph") && !ph) out.warnings.push(`Ligne ${line} : phase « ${get("ph")} » inconnue, classée en Tour préliminaire`);
       out.matches.push({ d, t: toTime(get("t")), a: a.toUpperCase(), b: (b || "match").toUpperCase(), ph: ph || "prelim", g: String(get("g")).trim(),
-        v: String(get("v")).trim(), prov: oui(get("prov")), note: String(get("note")).trim(), who: whoOf(get("who"), roster), st: statutOf(get("st")) });
+        v: String(get("v")).trim(), prov: oui(get("prov")), note: String(get("note")).trim(), who: whoOf(get("who"), roster), st: statutOf(get("st")), dl: delaiOf(get("dl")) });
+      if (get("dl") && !delaiOf(get("dl"))) out.warnings.push(`Ligne ${line} : délai « ${get("dl")} » inconnu (Live, 12 h, 24 h, 48 h, 72 h ou 96 h)`);
     });
   } else {
     // Ancien format « positionnement_matchs »
@@ -209,10 +212,11 @@ export async function downloadTemplate({ meta = {}, teams = {}, matches = [], ro
     ["   Phase : " + Object.values(PHASES).join(" / ")],
     ["   Horaire à confirmer : oui / non   ·   Statut : " + Object.values(STATUTS).join(" / ")],
     ["   Attribué à : prénoms séparés par une virgule (ex. Anto, Léo) — laisser vide si pas encore décidé"],
+    ["   Délai : " + Object.values(DELAIS).join(" / ") + " — délai de rendu du taguage « Jeu », compté depuis le coup d'envoi"],
     ["3. Feuille « Équipes » : code → nom complet affiché sous l'affiche. Ajoute les codes manquants."],
     ["4. Dans l'appli : roue dentée › Compétition › Importer le fichier rempli. Un aperçu s'affiche avant de basculer."],
     ["   L'ancienne compétition est archivée, pas effacée."], [""],
-    ["Exemple de ligne Matchs :", "14/01/2027", "20:30", "FRA", "KUW", "Tour préliminaire", "Gr. D", "Stuttgart", "oui", "Focus défense", "Anto", "À faire"]
+    ["Exemple de ligne Matchs :", "14/01/2027", "20:30", "FRA", "KUW", "Tour préliminaire", "Gr. D", "Stuttgart", "oui", "Focus défense", "Anto", "À faire", "24 h"]
   ], [34, 12, 8, 8, 8, 18, 10, 12, 8, 16, 10, 10]), "Mode d'emploi");
 
   X.utils.book_append_sheet(wb, sheet([
@@ -225,10 +229,10 @@ export async function downloadTemplate({ meta = {}, teams = {}, matches = [], ro
 
   const name = (id) => (roster.find((r) => r.id === id) || {}).name || "";
   X.utils.book_append_sheet(wb, sheet([
-    ["Date", "Heure", "Équipe 1", "Équipe 2", "Phase", "Groupe / tour", "Lieu", "Horaire à confirmer", "Consignes", "Attribué à", "Statut"],
+    ["Date", "Heure", "Équipe 1", "Équipe 2", "Phase", "Groupe / tour", "Lieu", "Horaire à confirmer", "Consignes", "Attribué à", "Statut", "Délai"],
     ...matches.map((m) => [fr(m.d), m.t || "", m.a, String(m.b).toUpperCase() === "MATCH" ? "" : m.b, PHASES[m.ph] || "", m.g || "", m.v || "", m.prov ? "oui" : "", m.note || "",
-      (m.who || []).map(name).filter(Boolean).join(", "), m.st && m.st !== "todo" ? STATUTS[m.st] : ""])
-  ], [12, 8, 10, 10, 18, 18, 14, 10, 30, 18, 12]), "Matchs");
+      (m.who || []).map(name).filter(Boolean).join(", "), m.st && m.st !== "todo" ? STATUTS[m.st] : "", DELAIS[m.dl] || ""])
+  ], [12, 8, 10, 10, 18, 18, 14, 10, 30, 18, 12, 8]), "Matchs");
 
   const all = { ...CODES, ...teams }; delete all.SER;
   X.utils.book_append_sheet(wb, sheet([["Code", "Nom complet"], ...Object.entries(all).sort((a, b) => a[0].localeCompare(b[0]))], [8, 26]), "Équipes");

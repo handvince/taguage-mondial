@@ -80,7 +80,7 @@ main{max-width:1240px;margin:auto;padding:8px max(4vw,16px) calc(64px + env(safe
 .head{font-size:12px;color:var(--mute);padding:12px 0 0}
 .head .cn{display:grid;grid-template-columns:repeat(var(--nc),36px);gap:4px;text-align:center}
 .row{padding:8px 0;border-bottom:1px solid var(--line)}
-.row.off .mt{opacity:.55}
+.row.off .mt>b,.row.off .mt>div:not(.dlw),.row.off .mt>.tag{opacity:.55}
 .row.skip .mt b{text-decoration:line-through;text-decoration-thickness:1px}
 .row.skip .chips{opacity:.35}
 .t{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:24px;font-weight:600;white-space:nowrap;line-height:1;border:0;background:none;padding:0;text-align:left;color:inherit;text-decoration:underline dotted 1px;text-underline-offset:4px}
@@ -96,6 +96,19 @@ main{max-width:1240px;margin:auto;padding:8px max(4vw,16px) calc(64px + env(safe
 .st[data-s=run]{color:var(--run);border-color:currentColor}.st[data-s=ok]{color:var(--ok);border-color:currentColor}.st[data-s=done]{color:var(--done);border-color:currentColor}.st[data-s=skip]{color:var(--mute);font-style:italic}
 .mod{width:40px;height:36px;border:1px solid var(--line);background:var(--soft);border-radius:8px;padding:0;display:grid;place-items:center;color:var(--ink)}
 .mod:hover{border-color:var(--ink)}
+.dlw{margin-top:3px}
+.dl{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;border-radius:6px;padding:2px 8px;border:1px solid var(--blue);color:var(--blue2);background:#eef5fd;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.dl b,.mt .dl b{font:700 12px/1.3 Poppins,sans-serif;letter-spacing:0}
+.dl.live{background:var(--blue);color:#fff;border-color:var(--blue)}
+.dl.soon{background:#fff3e0;color:var(--run);border-color:var(--run)}
+.dl.late{background:#fde8e8;color:var(--red);border-color:var(--red)}
+.dl.ok{background:#e8f6ee;color:var(--ok);border-color:#a7dcbc}
+.dl.mute{opacity:.5}
+.info{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;border:0;background:var(--blue);color:#fff;font:700 12px/1 Poppins,sans-serif;padding:0;vertical-align:middle;margin-left:4px}
+.iw{position:relative;display:inline-block}
+.ib{display:none;position:absolute;z-index:3;left:-8px;top:28px;width:min(290px,80vw);background:var(--ink);color:#fff;font-size:13px;font-weight:400;line-height:1.4;border-radius:12px 12px 12px 3px;padding:10px 12px;box-shadow:0 4px 14px #0004}
+.ib::before{content:"";position:absolute;top:-6px;left:14px;border:6px solid transparent;border-top:0;border-bottom-color:var(--ink)}
+.iw:hover .ib,.iw.open .ib{display:block}
 .tag{display:inline-block;font-size:11px;font-weight:600;color:var(--blue);margin-left:6px}
 .empty{padding:40px 0;color:var(--mute);text-align:center}
 .cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;margin-top:20px}
@@ -172,6 +185,7 @@ main{max-width:1240px;margin:auto;padding:8px max(4vw,16px) calc(64px + env(safe
  .row{grid-template-columns:52px minmax(0,1fr) 40px;grid-template-areas:"t m e" ". c c" ". s s"}
  .row .t{grid-area:t}.row .mt{grid-area:m}.row .chips{grid-area:c}.row .st{grid-area:s}.row .mod{grid-area:e}
  .t{font-size:21px}
+ .dl{white-space:normal;display:inline-flex;flex-wrap:wrap}
  .logo{width:52px;height:52px}
  .prog{min-width:0;flex:1}
  .f{grid-template-columns:1fr}
@@ -222,6 +236,7 @@ main{max-width:1240px;margin:auto;padding:8px max(4vw,16px) calc(64px + env(safe
  <button class="btn" id="bMine" aria-pressed="false">Mes matchs</button>
  <select id="fPh" aria-label="Phase"><option value="">Toutes les phases</option></select>
  <select id="fGr" aria-label="Groupe" hidden><option value="">Tous les groupes</option></select>
+ <select id="fDl" aria-label="Délai de rendu"><option value="">Tous les délais</option></select>
  <select id="fSt" aria-label="Statut"><option value="">Tous statuts</option></select>
  <select id="fSel" aria-label="Sélection"><option value="">Tous les matchs</option><option value="pick">Matchs attribués</option><option value="free">Non attribués</option><option value="live">Masquer « pas à taguer »</option><option value="skip">Seulement « pas à taguer »</option></select>
  <input id="q" type="search" placeholder="Équipe, ville…" aria-label="Rechercher" style="width:150px">
@@ -245,6 +260,9 @@ main{max-width:1240px;margin:auto;padding:8px max(4vw,16px) calc(64px + env(safe
   <label>Groupe / tour<input name="g" placeholder="Gr. D, Gr. II, Demi-finale 1…"></label>
   <label class="w">Lieu<input name="v" placeholder="Cologne"></label>
   <label class="w chk"><input type="checkbox" name="prov"> Horaire à confirmer</label>
+  <label class="w">
+   <span>Délai de rendu <span class="iw" id="dlInfo"><button type="button" class="info" aria-label="Qu'est-ce que le délai de rendu ?">i</button><span class="ib" role="tooltip"></span></span></span>
+   <select name="dl" id="mDl"></select></label>
   <label class="w">Consignes de taguage<textarea name="note" rows="3" placeholder="Panneau à utiliser, focus défense, livraison avant…"></textarea></label>
  </div>
  <div class="acts"><button class="btn blue" type="submit">Enregistrer</button><button class="btn" type="button" data-close>Annuler</button><span class="sp"></span><button class="btn" type="button" id="bDel">Supprimer</button></div>
@@ -337,6 +355,8 @@ if(!CFG||String(CFG.firebase.apiKey).startsWith("A_REMPLACER")){
 
 const PH={prep:"Préparation",prelim:"Tour préliminaire",main:"Tour principal",pres:"Coupe du Président",ko:"Phase finale"};
 const ST={todo:"À faire",run:"En cours",ok:"Tagué",done:"Livré",skip:"Pas à taguer"};
+const DL={live:"Live",12:"12 h",24:"24 h",48:"48 h",72:"72 h",96:"96 h"};
+const DL_INFO="Ce qui doit être rendu dans ce délai : le taguage « Jeu ». Le délai se compte à partir du coup d'envoi, sans être à la minute près.";
 const TEAMS={GER:"Allemagne",SRB:"Serbie",TUN:"Tunisie",URU:"Uruguay",EGY:"Égypte",ITA:"Italie",CPV:"Cap-Vert",KSA:"Arabie saoudite",CRO:"Croatie",ESP:"Espagne",CHI:"Chili",TUR:"Turquie",ARG:"Argentine",FRA:"France",BRA:"Brésil",KUW:"Koweït",SWE:"Suède",NOR:"Norvège",GRE:"Grèce",QAT:"Qatar",POR:"Portugal",FAR:"Îles Féroé",POL:"Pologne",ALG:"Algérie",DEN:"Danemark",SLO:"Slovénie",USA:"États-Unis",ANG:"Angola",ISL:"Islande",MKD:"Macédoine du Nord",BRN:"Bahreïn",JPN:"Japon"};
 const DEFAULT_TEAM=[{id:"anto",name:"Anto",color:"#2563eb"},{id:"gael",name:"Gaël",color:"#db2777"},{id:"leo",name:"Léo",color:"#16a34a"},{id:"mirko",name:"Mirko",color:"#ea580c"},{id:"nela",name:"Nela",color:"#7c3aed"},{id:"vinc",name:"Vinc",color:"#0891b2",statusAlerts:true}];
 
@@ -345,9 +365,12 @@ const auth=getAuth(app);
 const fs=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
 
 let matches=[],roster=[],comps=[],current="",isAdmin=false,me=ls.get("me")||"",matchesLoaded=false,teamLoaded=false,editId=null,unsub=[];
-const F={v:location.hash==="#equipe"?"equipe":"planning",ph:ls.get("ph")||"",gr:ls.get("gr")||"",st:"",sel:"",q:"",who:ls.get("who")||""};
+const F={v:location.hash==="#equipe"?"equipe":"planning",ph:ls.get("ph")||"",gr:ls.get("gr")||"",dl:"",st:"",sel:"",q:"",who:ls.get("who")||""};
 for(const[k,v] of Object.entries(PH)){$("#fPh").insertAdjacentHTML("beforeend",`<option value="${k}">${v}</option>`);$("#mPh").insertAdjacentHTML("beforeend",`<option value="${k}">${v}</option>`)}
 for(const[k,v] of Object.entries(ST))$("#fSt").insertAdjacentHTML("beforeend",`<option value="${k}">${v}</option>`);
+$("#mDl").innerHTML='<option value="">Pas encore défini</option>'+Object.entries(DL).map(([k,v])=>`<option value="${k}">${k==="live"?"Live (pendant le match)":v+" après le coup d'envoi"}</option>`).join("");
+$("#fDl").insertAdjacentHTML("beforeend",Object.entries(DL).map(([k,v])=>`<option value="${k}">Délai ${v}</option>`).join("")+'<option value="soon">À rendre sous 12 h</option><option value="late">Délai dépassé</option><option value="none">Délai non défini</option>');
+for(const ib of document.querySelectorAll(".ib"))ib.textContent=DL_INFO;
 $("#fPh").value=F.ph;
 
 // ---------- service worker (hors-ligne + notifications)
@@ -404,6 +427,29 @@ const dayLabel=d=>new Date(d+"T12:00:00").toLocaleDateString("fr-FR",{weekday:"l
 const short=d=>new Date(d+"T12:00:00").toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"});
 const ini=n=>(n||"?").slice(0,3);
 const sorted=()=>[...matches].sort((x,y)=>(String(x.d)+String(x.t)).localeCompare(String(y.d)+String(y.t))||(x.o??0)-(y.o??0));
+// échéance de rendu : coup d'envoi + délai (live : environ la fin du match)
+function due(m){
+ if(!m.dl||!DL[m.dl]||!m.d)return null;
+ const t=/^\d{1,2}:\d{2}$/.test(m.t||"")?m.t.padStart(5,"0"):"12:00";
+ const start=new Date(m.d+"T"+t+":00");
+ if(isNaN(start))return null;
+ return new Date(start.getTime()+(m.dl==="live"?2:+m.dl)*3600e3);
+}
+function dlState(m){
+ const d=due(m);if(!d)return "";
+ if(m.st==="ok"||m.st==="done")return "ok";
+ if(m.st==="skip")return "mute";
+ const left=d-Date.now();
+ return left<0?"late":left<12*3600e3?"soon":(m.dl==="live"?"live":"");
+}
+const isoLocal=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+function dlBadge(m){
+ const d=due(m);if(!d)return "";
+ const st=dlState(m);
+ const when=m.dl==="live"?"pendant le match":`à rendre ${short(isoLocal(d))} vers ${d.getHours()} h`;
+ const tail=st==="ok"?" · rendu ✓":st==="late"?" · dépassé":"";
+ return `<div class="dlw"><span class="dl ${st}" title="${esc(DL_INFO)}"><b>${esc(m.dl==="live"?"LIVE":DL[m.dl])}</b>${esc(when+tail)}</span></div>`;
+}
 function conflicts(){
  const out=new Set(),by={};
  for(const m of matches)if(m.st!=="skip")for(const w of m.who||[])(by[w+"|"+m.d]??=[]).push(m);
@@ -417,6 +463,7 @@ function filtered(){
   const n=(m.who||[]).length;
   if(F.ph&&m.ph!==F.ph)return false;
   if(F.gr&&(m.g||"")!==F.gr)return false;
+  if(F.dl){if(F.dl==="none"){if(m.dl)return false}else if(F.dl==="soon"||F.dl==="late"){if(dlState(m)!==F.dl)return false}else if(m.dl!==F.dl)return false}
   if(F.st&&(m.st||"todo")!==F.st)return false;
   if(F.sel==="pick"&&!n)return false;
   if(F.sel==="free"&&(n||m.st==="skip"))return false;
@@ -453,7 +500,7 @@ function rowHTML(m,cf){
   <button class="t" data-ed="${esc(m.id)}" title="Modifier l'horaire">${esc(m.t||"–")}${m.prov?"<small>à confirmer</small>":""}</button>
   <div class="mt"><b>${esc(m.a)} – ${esc(m.b)}</b>${m.ph==="prep"?'<span class="tag">Prépa</span>':""}
    <div>${esc(tname(m.a))} – ${esc(tname(m.b))}${m.g?" · "+esc(m.g):""}${m.v?" · "+esc(m.v):""}</div>
-   ${m.note?`<div class="nt">${esc(m.note)}</div>`:""}</div>
+   ${dlBadge(m)}${m.note?`<div class="nt">${esc(m.note)}</div>`:""}</div>
   <div class="chips">${chips}</div>
   <select class="st" data-id="${esc(m.id)}" data-s="${st}" aria-label="Statut">${Object.entries(ST).map(([k,v])=>`<option value="${k}"${k===st?" selected":""}>${v}</option>`).join("")}</select>
   <button class="mod" data-ed="${esc(m.id)}" aria-label="Modifier le match" title="Modifier le match">${pencil}</button></div>`;
@@ -470,7 +517,7 @@ function equipe(list){
  const rs=F.who?roster.filter(r=>r.id===F.who):roster;
  return `<div class="cols">${rs.map(r=>{const mine=list.filter(m=>(m.who||[]).includes(r.id));
   return `<section class="card" style="--c:${esc(r.color)}"><h2 class="cond"><span class="dot"></span>${esc(r.name)}</h2><span class="note">${mine.length} match${mine.length>1?"s":""}</span>
-   <ul>${mine.map(m=>`<li><span>${esc(short(m.d))} ${esc(m.t||"")}</span><span><b class="cond" style="font-size:17px">${esc(m.a)} – ${esc(m.b)}</b></span><span class="s ${m.st||"todo"}">${ST[m.st||"todo"]}</span></li>`).join("")||'<li><span></span><span class="note">Rien d\'attribué</span><span></span></li>'}</ul></section>`}).join("")}</div>`;
+   <ul>${mine.map(m=>`<li><span>${esc(short(m.d))} ${esc(m.t||"")}</span><span><b class="cond" style="font-size:17px">${esc(m.a)} – ${esc(m.b)}</b>${m.dl&&DL[m.dl]?` <span class="dl ${dlState(m)}" style="font-size:11px;padding:0 6px">${esc(m.dl==="live"?"LIVE":DL[m.dl])}</span>`:""}</span><span class="s ${m.st||"todo"}">${ST[m.st||"todo"]}</span></li>`).join("")||'<li><span></span><span class="note">Rien d\'attribué</span><span></span></li>'}</ul></section>`}).join("")}</div>`;
 }
 // menu des groupes : construit à partir des matchs de la compétition (et de la phase choisie)
 function groupOptions(){
@@ -492,13 +539,15 @@ function render(){
  if(!matchesLoaded){$("#main").innerHTML=`<p class="empty">Chargement du planning…</p>`;return}
  if(!matches.length){$("#main").innerHTML=`<p class="empty">${current?"Aucun match dans cette compétition.":"Aucune compétition installée."}${isAdmin?" Roue dentée › « Installer le Mondial 2027 » ou « Compétition » pour importer un fichier.":" Vincent doit d'abord installer une compétition."}</p>`;return}
  $("#main").innerHTML=(F.v==="equipe"?equipe(filtered()):planning(filtered()))
-  +`<p class="note">Horaires provisoires (l'IHF fait foi). Clique sur l'heure ou le crayon pour saisir les qualifiés et l'horaire définitif, puis décoche « Horaire à confirmer ». Cadre rouge sur une initiale = deux matchs à moins de 2 h 30 pour la même personne.</p>`;
+  +`<p class="note">Horaires provisoires (l'IHF fait foi). Clique sur l'heure ou le crayon pour saisir les qualifiés et l'horaire définitif, puis décoche « Horaire à confirmer ». Cadre rouge sur une initiale = deux matchs à moins de 2 h 30 pour la même personne. Pastille de délai : ${esc(DL_INFO)} Orange = moins de 12 h, rouge = dépassé.</p>`;
 }
 
 // ---------- événements
 $("#views").onclick=e=>{const v=e.target.closest("button")?.dataset.v;if(v){history.replaceState(null,"",v==="equipe"?"#equipe":location.pathname);F.v=v;render()}};
 $("#fPh").onchange=e=>{F.ph=e.target.value;ls.set("ph",F.ph);render()};
 $("#fGr").onchange=e=>{F.gr=e.target.value;ls.set("gr",F.gr||null);render()};
+$("#fDl").onchange=e=>{F.dl=e.target.value;render()};
+$("#dlInfo .info").onclick=e=>{e.preventDefault();e.stopPropagation();$("#dlInfo").classList.toggle("open")};
 $("#fSt").onchange=e=>{F.st=e.target.value;render()};
 $("#fSel").onchange=e=>{F.sel=e.target.value;render()};
 $("#q").oninput=e=>{F.q=e.target.value;clearTimeout(F.qt);F.qt=setTimeout(render,150)};
@@ -514,13 +563,14 @@ $("#main").addEventListener("change",e=>{const s=e.target.closest(".st");if(!s)r
 for(const b of document.querySelectorAll("[data-close]"))b.onclick=()=>b.closest(".ov").classList.remove("open");
 for(const o of document.querySelectorAll(".ov"))o.addEventListener("click",e=>{if(e.target===o)o.classList.remove("open")});
 addEventListener("keydown",e=>{if(e.key==="Escape")for(const o of document.querySelectorAll(".ov.open"))o.classList.remove("open")});
+setInterval(()=>{if(!$("#app").hidden&&!document.querySelector(".ov.open"))render()},300000);
 const setNet=()=>{$("#net").hidden=navigator.onLine};addEventListener("online",setNet);addEventListener("offline",setNet);setNet();
 
 // ---------- fenêtre match
 function openMatch(id){
  editId=id;const m=matches.find(x=>x.id===id)||{d:"2027-01-13",t:"18:00",ph:F.ph||"prep"};const f=$("#fm");
- for(const k of["d","t","a","b","ph","g","v","note"])f.elements[k].value=m[k]??"";
- f.elements.prov.checked=!!m.prov;
+ for(const k of["d","t","a","b","ph","g","v","note","dl"])f.elements[k].value=m[k]??"";
+ f.elements.prov.checked=!!m.prov;$("#dlInfo").classList.remove("open");
  $("#fmT").textContent=id?"Modifier le match":"Nouveau match";
  $("#bDel").hidden=!id;$("#bDel").textContent="Supprimer";$("#bDel").dataset.arm="";
  $("#ovM").classList.add("open");
@@ -528,7 +578,7 @@ function openMatch(id){
 $("#bAdd").onclick=()=>{if(!current){toast("Installe d'abord une compétition");return}openMatch(null)};
 $("#fm").onsubmit=e=>{
  e.preventDefault();const f=e.target,data={};
- for(const k of["d","t","a","b","ph","g","v","note"])data[k]=f.elements[k].value.trim();
+ for(const k of["d","t","a","b","ph","g","v","note","dl"])data[k]=f.elements[k].value.trim();
  data.a=data.a.toUpperCase();data.b=data.b.toUpperCase();data.prov=f.elements.prov.checked;
  $("#ovM").classList.remove("open");
  if(editId){const m=matches.find(x=>x.id===editId);if(m)Object.assign(m,data);render();write(editId,data)}
@@ -543,8 +593,8 @@ $("#bDel").onclick=()=>{
 
 // ---------- copie pour Excel
 $("#bCopy").onclick=async()=>{
- const rows=[["Date","Heure","Match","Phase","Groupe","Lieu",...roster.map(r=>r.name),"Statut","Consignes"]];
- for(const m of filtered())rows.push([m.d,m.t,`${m.a} ${m.b}`,PH[m.ph]||"",m.g||"",m.v||"",...roster.map(r=>(m.who||[]).includes(r.id)?"X":""),ST[m.st||"todo"],(m.note||"").replace(/\s+/g," ")]);
+ const rows=[["Date","Heure","Match","Phase","Groupe","Lieu","Délai",...roster.map(r=>r.name),"Statut","Consignes"]];
+ for(const m of filtered())rows.push([m.d,m.t,`${m.a} ${m.b}`,PH[m.ph]||"",m.g||"",m.v||"",DL[m.dl]||"",...roster.map(r=>(m.who||[]).includes(r.id)?"X":""),ST[m.st||"todo"],(m.note||"").replace(/\s+/g," ")]);
  const txt=rows.map(r=>r.join("\t")).join("\n");
  try{await navigator.clipboard.writeText(txt);toast("Copié — colle dans Excel (Ctrl+V)")}
  catch(e){const ta=document.createElement("textarea");ta.value=txt;document.body.append(ta);ta.select();try{document.execCommand("copy");toast("Copié")}catch(_){toast("Copie impossible ici")}ta.remove()}
@@ -624,7 +674,9 @@ function helpHtml(){
  C(++n,"Dire où tu en es",hB("À faire","sm")+hA+hB("En cours","sm")+hA+hB("Tagué","sm")+hA+hB("Livré","y sm"),
   ["Menu <b>Statut</b> au bout de la ligne.","<b>Tagué</b> : taguage fini · <b>Livré</b> : envoyé / déposé.","Vincent est prévenu à <b>chaque changement de statut</b>."]),
  C(++n,"Corriger un match",'<span class="hx-time">18:00</span>'+hA+hB("✎")+hA+hB("Horaire · Équipes · Consigne","sm"),
-  ["Touche l'<b>heure</b> ou le <b>crayon</b>.","Horaire confirmé : corrige l'heure et <b>décoche « Horaire à confirmer »</b>.","Tour principal / finales : remplace <b>1A – 3B</b> par les vraies équipes.","Les collègues du match sont <b>prévenus automatiquement</b>."]),
+  ["Touche l'<b>heure</b> ou le <b>crayon</b>.","Horaire confirmé : corrige l'heure et <b>décoche « Horaire à confirmer »</b>.","<b>Délai de rendu</b> : Live, 12, 24, 48, 72 ou 96 h.","Tour principal / finales : remplace <b>1A – 3B</b> par les vraies équipes.","Les collègues du match sont <b>prévenus automatiquement</b>."]),
+ C(++n,"Délai de rendu",'<span class="hx-btn sm" style="background:#eef5fd;color:#145bb0">48 h · à rendre sam. vers 20 h</span>'+hBub("Taguage « Jeu »","dans ce délai"),
+  ["Pastille sous l'affiche : <b>Live, 12, 24, 48, 72 ou 96 h</b>, compté depuis le <b>coup d'envoi</b> (pas à la minute près).","À rendre dans ce délai : le <b>taguage « Jeu »</b> (bulle <b>i</b> dans la fenêtre du crayon).","<b>Orange</b> : moins de 12 h · <b>rouge</b> : dépassé · <b>vert</b> : tagué ou livré.","Filtre <b>Tous les délais</b> : par délai, à rendre sous 12 h, dépassés."]),
  C(++n,"Ne voir que tes matchs",hB("Mes matchs","y")+hB("Par collaborateur"),
   ["<b>Mes matchs</b> (ou ton nom dans le bandeau bleu) : seulement les tiens.","<b>Par collaborateur</b> : la liste de chacun, avec les statuts.","Filtres : <b>phase</b>, <b>groupe</b>, <b>statut</b>, <b>attribués / non attribués</b>, recherche par équipe ou ville."]),
  C(++n,"Matchs sans intérêt, chevauchements",'<span class="hx-aff"><s>ITA – KSA</s></span>'+hB("Pas à taguer","sm")+hC(mi,mc,"on warn"),
