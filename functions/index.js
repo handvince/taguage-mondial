@@ -3,6 +3,7 @@
 //  - un collaborateur retiré d'un match        → « Match retiré »
 //  - date/heure modifiée ou horaire confirmé   → collaborateurs du match
 //  - affiche connue (1A → FRA…)                → collaborateurs du match
+//  - délai de rendu fixé ou modifié            → collaborateurs du match
 //  - consigne ajoutée ou modifiée              → collaborateurs du match
 //  - match supprimé                            → collaborateurs du match
 //  - changement de statut                      → personnes cochées « Statuts » (Vincent)
@@ -22,6 +23,22 @@ initializeApp();
 const APP_URL = "https://handvince.github.io/taguage-mondial/";
 
 const ST = { todo: "À faire", run: "En cours", ok: "Tagué", done: "Livré", skip: "Pas à taguer" };
+const DL = { live: "Live", 12: "12 h", 24: "24 h", 48: "48 h", 72: "72 h", 96: "96 h" };
+// Échéance de rendu du taguage « Jeu » : coup d'envoi + délai (heure arrondie, pas à la minute près)
+function echeance(m) {
+  if (!m.dl || !DL[m.dl]) return "";
+  if (m.dl === "live") return "en live, pendant le match";
+  const t = /^\d{1,2}:\d{2}$/.test(m.t || "") ? m.t.padStart(5, "0") : "12:00";
+  // coup d'envoi en heure de Paris (UTC+1 l'hiver, UTC+2 l'été)
+  let ko = new Date(`${m.d}T${t}:00+01:00`);
+  const hParis = parseInt(ko.toLocaleString("fr-FR", { hour: "numeric", hour12: false, timeZone: "Europe/Paris" }), 10);
+  if (hParis !== parseInt(t, 10)) ko = new Date(`${m.d}T${t}:00+02:00`);
+  const d = new Date(ko.getTime() + Number(m.dl) * 3600e3);
+  if (isNaN(d)) return "";
+  const j = d.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short", timeZone: "Europe/Paris" });
+  const h = d.toLocaleString("fr-FR", { hour: "numeric", hour12: false, timeZone: "Europe/Paris" });
+  return `à rendre ${j} vers ${parseInt(h, 10)} h`;
+}
 
 function quand(m) {
   if (!m.d) return "";
@@ -61,7 +78,8 @@ exports.notifierChangement = onDocumentWritten("matches/{id}", async (event) => 
     const restent = [...apres].filter((p) => avant.has(p));
 
     for (const p of apres) if (!avant.has(p)) {
-      pour(p, "Nouveau match à taguer", `${affiche(after)} · ${quand(after)}${after.note ? " — " + after.note : ""}`);
+      const dl = after.dl && DL[after.dl] ? ` · taguage « Jeu » ${DL[after.dl]} (${echeance(after)})` : "";
+      pour(p, "Nouveau match à taguer", `${affiche(after)} · ${quand(after)}${dl}${after.note ? " — " + after.note : ""}`);
     }
     for (const p of avant) if (!apres.has(p)) pour(p, "Match retiré", `${affiche(before)} · ${quand(before)} n'est plus pour toi`);
 
@@ -72,6 +90,9 @@ exports.notifierChangement = onDocumentWritten("matches/{id}", async (event) => 
     }
     if (before.a !== after.a || before.b !== after.b) {
       for (const p of restent) pour(p, "Affiche connue", `${affiche(before)} devient ${affiche(after)} · ${quand(after)}`);
+    }
+    if ((after.dl || "") !== (before.dl || "") && after.dl && DL[after.dl]) {
+      for (const p of restent) pour(p, `Délai de rendu : ${DL[after.dl]}`, `${affiche(after)} · taguage « Jeu » ${echeance(after)}`);
     }
     if ((after.note || "") !== (before.note || "") && after.note) {
       for (const p of restent) pour(p, "Consigne de taguage", `${affiche(after)} : ${after.note}`);
