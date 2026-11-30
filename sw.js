@@ -1,6 +1,6 @@
 // Service worker : fonctionnement hors connexion + réception des notifications (Firebase Cloud Messaging)
 // Pense à augmenter VERSION à chaque mise à jour de l'appli pour que les téléphones la récupèrent.
-const VERSION = "taguage-v3";
+const VERSION = "taguage-v4";
 const SDK = "https://www.gstatic.com/firebasejs/10.14.1/";
 
 importScripts("firebase-config.js");

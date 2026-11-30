@@ -221,6 +221,7 @@ main{max-width:1240px;margin:auto;padding:8px max(4vw,16px) calc(64px + env(safe
  <div class="seg" id="views"><button data-v="planning">Planning</button><button data-v="equipe">Par collaborateur</button></div>
  <button class="btn" id="bMine" aria-pressed="false">Mes matchs</button>
  <select id="fPh" aria-label="Phase"><option value="">Toutes les phases</option></select>
+ <select id="fGr" aria-label="Groupe" hidden><option value="">Tous les groupes</option></select>
  <select id="fSt" aria-label="Statut"><option value="">Tous statuts</option></select>
  <select id="fSel" aria-label="Sélection"><option value="">Tous les matchs</option><option value="pick">Matchs attribués</option><option value="free">Non attribués</option><option value="live">Masquer « pas à taguer »</option><option value="skip">Seulement « pas à taguer »</option></select>
  <input id="q" type="search" placeholder="Équipe, ville…" aria-label="Rechercher" style="width:150px">
@@ -344,7 +345,7 @@ const auth=getAuth(app);
 const fs=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
 
 let matches=[],roster=[],comps=[],current="",isAdmin=false,me=ls.get("me")||"",matchesLoaded=false,teamLoaded=false,editId=null,unsub=[];
-const F={v:location.hash==="#equipe"?"equipe":"planning",ph:ls.get("ph")||"",st:"",sel:"",q:"",who:ls.get("who")||""};
+const F={v:location.hash==="#equipe"?"equipe":"planning",ph:ls.get("ph")||"",gr:ls.get("gr")||"",st:"",sel:"",q:"",who:ls.get("who")||""};
 for(const[k,v] of Object.entries(PH)){$("#fPh").insertAdjacentHTML("beforeend",`<option value="${k}">${v}</option>`);$("#mPh").insertAdjacentHTML("beforeend",`<option value="${k}">${v}</option>`)}
 for(const[k,v] of Object.entries(ST))$("#fSt").insertAdjacentHTML("beforeend",`<option value="${k}">${v}</option>`);
 $("#fPh").value=F.ph;
@@ -415,6 +416,7 @@ function filtered(){
  return sorted().filter(m=>{
   const n=(m.who||[]).length;
   if(F.ph&&m.ph!==F.ph)return false;
+  if(F.gr&&(m.g||"")!==F.gr)return false;
   if(F.st&&(m.st||"todo")!==F.st)return false;
   if(F.sel==="pick"&&!n)return false;
   if(F.sel==="free"&&(n||m.st==="skip"))return false;
@@ -470,12 +472,23 @@ function equipe(list){
   return `<section class="card" style="--c:${esc(r.color)}"><h2 class="cond"><span class="dot"></span>${esc(r.name)}</h2><span class="note">${mine.length} match${mine.length>1?"s":""}</span>
    <ul>${mine.map(m=>`<li><span>${esc(short(m.d))} ${esc(m.t||"")}</span><span><b class="cond" style="font-size:17px">${esc(m.a)} – ${esc(m.b)}</b></span><span class="s ${m.st||"todo"}">${ST[m.st||"todo"]}</span></li>`).join("")||'<li><span></span><span class="note">Rien d\'attribué</span><span></span></li>'}</ul></section>`}).join("")}</div>`;
 }
+// menu des groupes : construit à partir des matchs de la compétition (et de la phase choisie)
+function groupOptions(){
+ const list=matches.filter(m=>!F.ph||m.ph===F.ph),seen=[];
+ for(const m of sorted())if(list.includes(m)&&m.g&&!seen.includes(m.g))seen.push(m.g);
+ const gr=seen.filter(g=>/^gr\.?\s/i.test(g)).sort((a,b)=>a.localeCompare(b,"fr")),other=seen.filter(g=>!/^gr\.?\s/i.test(g));
+ const gs=[...gr,...other];
+ if(F.gr&&matchesLoaded&&matches.length&&!gs.includes(F.gr)){F.gr="";ls.set("gr",null)}
+ const sel=$("#fGr"),h='<option value="">Tous les groupes</option>'+gs.map(g=>`<option value="${esc(g)}"${g===F.gr?" selected":""}>${esc(g)}</option>`).join("");
+ if(sel.dataset.h!==h){sel.innerHTML=h;sel.dataset.h=h}
+ sel.value=F.gr;sel.hidden=!gs.length;
+}
 function render(){
  if($("#app").hidden)return;
  document.documentElement.style.setProperty("--nc",Math.max(roster.length,1));
  document.documentElement.style.setProperty("--chips",`${Math.max(roster.length,1)*40-4}px`);
  for(const b of document.querySelectorAll("#views button"))b.setAttribute("aria-pressed",b.dataset.v===F.v);
- header();
+ header();groupOptions();
  if(!matchesLoaded){$("#main").innerHTML=`<p class="empty">Chargement du planning…</p>`;return}
  if(!matches.length){$("#main").innerHTML=`<p class="empty">${current?"Aucun match dans cette compétition.":"Aucune compétition installée."}${isAdmin?" Roue dentée › « Installer le Mondial 2027 » ou « Compétition » pour importer un fichier.":" Vincent doit d'abord installer une compétition."}</p>`;return}
  $("#main").innerHTML=(F.v==="equipe"?equipe(filtered()):planning(filtered()))
@@ -485,6 +498,7 @@ function render(){
 // ---------- événements
 $("#views").onclick=e=>{const v=e.target.closest("button")?.dataset.v;if(v){history.replaceState(null,"",v==="equipe"?"#equipe":location.pathname);F.v=v;render()}};
 $("#fPh").onchange=e=>{F.ph=e.target.value;ls.set("ph",F.ph);render()};
+$("#fGr").onchange=e=>{F.gr=e.target.value;ls.set("gr",F.gr||null);render()};
 $("#fSt").onchange=e=>{F.st=e.target.value;render()};
 $("#fSel").onchange=e=>{F.sel=e.target.value;render()};
 $("#q").oninput=e=>{F.q=e.target.value;clearTimeout(F.qt);F.qt=setTimeout(render,150)};
@@ -612,7 +626,7 @@ function helpHtml(){
  C(++n,"Corriger un match",'<span class="hx-time">18:00</span>'+hA+hB("✎")+hA+hB("Horaire · Équipes · Consigne","sm"),
   ["Touche l'<b>heure</b> ou le <b>crayon</b>.","Horaire confirmé : corrige l'heure et <b>décoche « Horaire à confirmer »</b>.","Tour principal / finales : remplace <b>1A – 3B</b> par les vraies équipes.","Les collègues du match sont <b>prévenus automatiquement</b>."]),
  C(++n,"Ne voir que tes matchs",hB("Mes matchs","y")+hB("Par collaborateur"),
-  ["<b>Mes matchs</b> (ou ton nom dans le bandeau bleu) : seulement les tiens.","<b>Par collaborateur</b> : la liste de chacun, avec les statuts.","Filtres : <b>phase</b>, <b>statut</b>, <b>attribués / non attribués</b>, recherche par équipe ou ville."]),
+  ["<b>Mes matchs</b> (ou ton nom dans le bandeau bleu) : seulement les tiens.","<b>Par collaborateur</b> : la liste de chacun, avec les statuts.","Filtres : <b>phase</b>, <b>groupe</b>, <b>statut</b>, <b>attribués / non attribués</b>, recherche par équipe ou ville."]),
  C(++n,"Matchs sans intérêt, chevauchements",'<span class="hx-aff"><s>ITA – KSA</s></span>'+hB("Pas à taguer","sm")+hC(mi,mc,"on warn"),
   ["Statut <b>Pas à taguer</b> : match barré, sorti des compteurs.","<b>Cadre rouge</b> autour d'initiales : deux matchs à moins de 2 h 30 pour la même personne, à revoir."]),
  C(++n,"Les notifications reçues",hBub("Nouveau match à taguer","FRA – BRA · ven. 16 janv. 18:00"),
